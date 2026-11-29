@@ -29,9 +29,9 @@ WITH sales AS (
     WHERE is_valid_sale = 1
     GROUP BY stock_code
 ), returns AS (
-    SELECT stock_code, ABS(SUM(quantity)) AS return_units
+    SELECT stock_code, SUM(ABS(quantity)) AS return_units
     FROM transactions
-    WHERE is_cancellation = 1 AND quantity < 0
+    WHERE is_cancellation = 1 AND line_value < 0
     GROUP BY stock_code
 )
 SELECT
@@ -64,7 +64,7 @@ WITH ranked AS (
     SELECT
         customer_id,
         monetary,
-        NTILE(10) OVER (ORDER BY monetary DESC) AS customer_decile
+        NTILE(10) OVER (ORDER BY monetary DESC, customer_id) AS customer_decile
     FROM customer_rfm
 )
 SELECT

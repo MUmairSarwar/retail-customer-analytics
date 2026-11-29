@@ -2,7 +2,9 @@
 
 [![tests](https://github.com/MUmairSarwar/retail-customer-analytics/actions/workflows/tests.yml/badge.svg)](https://github.com/MUmairSarwar/retail-customer-analytics/actions/workflows/tests.yml)
 
-I built a Python and SQL pipeline for the UCI Online Retail dataset, which covers UK online retail transactions from December 2010 to December 2011. The analysis measures sales and returns and uses recency, frequency and monetary value (RFM) to group customers. The repository includes a SQLite database builder, SQL queries, a Streamlit dashboard and an executive summary.
+I built a Python and SQL pipeline for the UCI Online Retail dataset, which covers UK online retail transactions from December 2010 to December 2011. The analysis measures sales and returns and uses recency, frequency and monetary value (RFM) to group customers. This independent case study includes a SQLite star schema, SQL management and cohort reports, a Streamlit dashboard, reconciliation checks and an executive summary. It demonstrates reporting and customer analytics; it is not a commercial deployment or a claim of improved retention.
+
+**Start here:** [Executive summary](reports/executive_summary.md) · [Model and definitions](docs/data_dictionary.md) · [Learning and interview guide](docs/learning_guide.md) · [Power BI handoff](powerbi/README.md) · [Employer requirements and upgrade rationale](docs/upgrade_plan.md)
 
 ![Dashboard overview](reports/figures/dashboard_overview.svg)
 
@@ -43,7 +45,7 @@ November 2011 was the strongest complete month (£1.51 million), and the Netherl
 - Repeat customer: an identified customer with at least two valid invoices.
 - Product return rate: returned units divided by (sold units + returned units), shown only for products with at least 100 sold and 10 returned units.
 
-**RFM segmentation** ([`src/rfm.py`](src/rfm.py)). For each identified customer: recency is the number of days from the last purchase to the day after the final transaction in the data, frequency is the number of distinct invoices and monetary value is total sales. Each is scored 1 to 5 by quintile of its rank (ties are broken by row order so the quintiles have equal size; a recent purchase scores high). Segments follow fixed rules, checked in this order:
+**RFM segmentation** ([`src/rfm.py`](src/rfm.py)). For each identified customer: recency is the number of days from the last purchase to the day after the final known-customer valid sale, frequency is the number of distinct invoices and monetary value is total sales. Each is scored 1 to 5 by quintile of its rank (ties are broken by customer-ID order so the quintiles have equal size; a recent purchase scores high). Segments follow fixed rules, checked in this order:
 
 | Segment | Rule (R, F, M scores) |
 |---|---|
@@ -60,7 +62,7 @@ The thresholds are a common rule-of-thumb scheme, not fitted to this data.
 
 ## Run locally
 
-Python 3.11 or newer. The Makefile uses [uv](https://github.com/astral-sh/uv) to create the environment:
+Python 3.12 (verified). The Makefile uses [uv](https://github.com/astral-sh/uv) to create the environment:
 
 ```bash
 make setup       # create .venv and install requirements
@@ -81,6 +83,20 @@ python -m venv .venv
 
 The pipeline downloads the Excel file from UCI on the first run and stores it under `data/raw/` (not committed). The summary CSV files in `data/processed/` are committed, so the dashboard runs without downloading anything.
 
+## Reporting model and validation
+
+The fact table retains all 541,909 source rows. Customer, product, country and date dimensions use unique keys and an Unknown member. Product returns are aggregated at stock-code grain, correcting the former description-level join that could repeat return totals. Return-only entities remain visible. Source duplicates are retained and counted, not silently removed.
+
+[Monthly SQL](sql/monthly_management.sql) uses CTEs and LAG for management reporting, with partial-month growth withheld. [Cohort SQL](sql/cohort_retention.sql) tracks first observed purchase; observed inactivity is zero and future periods remain blank. The original RFM and revenue concentration calculations remain available.
+
+The verified run passes 15 pytest tests and 11 full-dataset reconciliation checks. Tests cover product-description changes, return-only months/products/countries, missing IDs, dimensional joins, intentional reconciliation failure, partial months, SQL execution and dashboard controls. `validation.json` records input SHA-256 and runtime versions. [Verification details](reports/verification.md).
+
+`requirements.txt` pins direct dependencies; `requirements-lock.txt` records the full tested environment. Install the latter for the recorded dependency set. CI runs the test suite; it does not download UCI on every push.
+
+### Power BI status
+
+The pipeline exports five fact/dimension CSVs under `data/processed/powerbi/`. [Power Query, DAX and setup instructions](powerbi/README.md) provide the next practical exercise. **Power BI Desktop has not been run and no validated PBIX is included.** Streamlit is the tested dashboard.
+
 ## Project structure
 
 ```text
@@ -89,7 +105,10 @@ src/download_data.py       fetches the UCI archive
 src/clean.py               type coercion and sale/cancellation flags
 src/rfm.py                 RFM scores and segment rules
 src/pipeline.py            summary tables, KPIs, SQLite database, figures, executive summary
-sql/business_queries.sql   five analysis queries against the SQLite database
+sql/                       business queries, star schema, cohorts and monthly management
+src/warehouse.py           dimensional model, exports and reconciliation
+powerbi/                   DAX/M templates and Desktop acceptance checklist
+docs/                      definitions, employer mapping and interview preparation
 tests/                     cleaning, RFM, database and dashboard tests
 data/processed/            generated KPI tables
 reports/                   executive summary and figures
@@ -116,5 +135,5 @@ I worked on the original analysis from January to March 2024. The pipeline, RFM 
 
 ## Author
 
-Muhammad Umair Sarwar, M.Sc. Mathematics (Mathematics in Data Science), TU Darmstadt
+Muhammad Umair Sarwar, M.Sc. Mathematics student (Mathematics in Data Science), TU Darmstadt
 [LinkedIn](https://www.linkedin.com/in/muhammad-umair-sarwar) · [GitHub](https://github.com/MUmairSarwar)

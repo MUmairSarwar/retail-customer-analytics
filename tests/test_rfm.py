@@ -21,3 +21,9 @@ def test_rfm_creates_one_row_per_customer() -> None:
     assert result["segment"].notna().all()
     assert result["rfm_score"].between(3, 15).all()
 
+
+def test_one_customer_has_neutral_scores():
+    sales = pd.DataFrame({'customer_id':[1], 'invoice_no':['1'],
+                          'invoice_date':[pd.Timestamp('2011-01-01')], 'line_value':[10.]})
+    result = build_rfm(sales)
+    assert result.rfm_score.iloc[0] == 9

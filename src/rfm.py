@@ -8,6 +8,8 @@ def _quintile_score(series: pd.Series, high_is_good: bool = True) -> pd.Series:
     gets five equal-sized bins even when many customers share a value (for
     example, frequency 1).
     """
+    if len(series) == 1:
+        return pd.Series(3, index=series.index, dtype=int)
     ranked = series.rank(method="first")
     score = pd.qcut(ranked, 5, labels=[1, 2, 3, 4, 5]).astype(int)
     return score if high_is_good else 6 - score
