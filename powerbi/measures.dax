@@ -1,0 +1,20 @@
+// Create each measure separately in Power BI Desktop. Not runtime-validated here.
+Sales GBP = CALCULATE(SUM(fact_transaction[line_value]), fact_transaction[is_valid_sale] = 1)
+
+Cancellations GBP = -CALCULATE(SUM(fact_transaction[line_value]), fact_transaction[is_return] = 1)
+
+Sales Less Cancellations GBP = [Sales GBP] - [Cancellations GBP]
+
+Orders = CALCULATE(DISTINCTCOUNT(fact_transaction[invoice_no]), fact_transaction[is_valid_sale] = 1)
+
+Average Order Value GBP = DIVIDE([Sales GBP], [Orders])
+
+Cancellation Value Rate = DIVIDE([Cancellations GBP], [Sales GBP] + [Cancellations GBP])
+
+Known Customers = CALCULATE(DISTINCTCOUNT(fact_transaction[customer_key]), fact_transaction[is_valid_sale] = 1, fact_transaction[customer_key] <> "Unknown")
+
+Sold Units = CALCULATE(SUM(fact_transaction[quantity]), fact_transaction[is_valid_sale] = 1)
+
+Returned Units = CALCULATE(SUMX(fact_transaction, ABS(fact_transaction[quantity])), fact_transaction[is_return] = 1)
+
+Return Unit Rate = DIVIDE([Returned Units], [Sold Units] + [Returned Units])

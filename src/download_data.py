@@ -17,8 +17,10 @@ def download_dataset() -> None:
     print("Downloading the UCI Online Retail dataset...")
     with urlopen(DATA_URL, timeout=120) as response:
         archive = ZipFile(BytesIO(response.read()))
-        with archive.open("Online Retail.xlsx") as source, RAW_XLSX.open("wb") as target:
+        temporary = RAW_XLSX.with_suffix(".download")
+        with archive.open("Online Retail.xlsx") as source, temporary.open("wb") as target:
             target.write(source.read())
+        temporary.replace(RAW_XLSX)
 
 
 if __name__ == "__main__":
